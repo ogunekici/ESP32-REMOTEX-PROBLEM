@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SahneKontrol — Işık Show Programlayıcı</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--line:#2a2f3a;--text:#e6e8ec;--muted:#8a92a3;--acc:#4da3ff;--ok:#3ecf8e;--warn:#ffb648;--err:#ff5d5d}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.4 system-ui,"Segoe UI",Roboto,sans-serif}
+body{display:grid;grid-template-rows:auto 1fr 270px;height:100vh;overflow:hidden}
+header{display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header .brand{font-weight:700;letter-spacing:.3px;margin-right:8px}
+header .brand span{color:var(--acc)}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+button,select,input{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 8px}
+button{cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.on{background:var(--acc);color:#071222;border-color:var(--acc)}
+button.danger.on{background:var(--err);border-color:var(--err)}
+input[type=number]{width:64px}
+input[type=range]{padding:0;accent-color:var(--acc)}
+input[type=color]{padding:0;width:34px;height:26px}
+#clock{font-family:ui-monospace,Consolas,monospace;font-size:16px;min-width:96px;text-align:center;background:#000;padding:3px 8px;border-radius:5px;border:1px solid var(--line)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted);display:inline-block}
+.dot.ok{background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.dot.wait{background:var(--warn)}
+.dot.err{background:var(--err)}
+main{display:grid;grid-template-columns:230px 1fr 270px;min-height:0}
+aside{background:var(--panel);overflow:auto;padding:8px}
+aside.left{border-right:1px solid var(--line)}
+aside.right{border-left:1px solid var(--line)}
+h3{margin:4px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:8px}
+.row{display:flex;gap:6px;align-items:center;margin:4px 0}
+.row label{min-width:68px;color:var(--muted)}
+.row input[type=range]{flex:1}
+.row .val{width:32px;text-align:right;font-family:ui-monospace,monospace;color:var(--muted)}
+#fixList{list-style:none;margin:0;padding:0}
+#fixList li{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:4px;cursor:pointer}
+#fixList li:hover{background:#252a35}
+#fixList li.sel{background:#203248;outline:1px solid var(--acc)}
+#fixList li .sw{width:12px;height:12px;border-radius:3px;border:1px solid #444}
+#fixList li .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fixList li .ad{font-family:ui-monospace,monospace;color:var(--muted);font-size:11px}
+#fixList li.conflict .ad{color:var(--err)}
+#stageWrap{position:relative;min-width:0;min-height:0}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hint{position:absolute;left:10px;bottom:8px;color:var(--muted);font-size:11px;pointer-events:none}
+#tlWrap{position:relative;border-top:1px solid var(--line);background:var(--panel)}
+#tl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#dmx{width:100%;height:120px;display:block;background:#000;border-radius:4px}
+.muted{color:var(--muted)}
+.small{font-size:11px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;max-width:560px}
+dialog::backdrop{background:#0008}
+kbd{background:#000;border:1px solid var(--line);border-radius:3px;padding:0 4px;font-size:11px}
+#toast{position:fixed;right:14px;top:52px;background:var(--panel2);border:1px solid var(--acc);padding:8px 12px;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Sahne<span>Kontrol</span></div>
+  <button id="bStart" title="Başa dön (Home)">⏮</button>
+  <button id="bPlay" title="Oynat / Duraklat (Boşluk)">▶</button>
+  <button id="bStop" title="Durdur">⏹</button>
+  <button id="bLoop" title="Döngü">🔁</button>
+  <div id="clock">00:00.00</div>
+  <div class="sep"></div>
+  <span class="muted">Süre</span><input id="iDur" type="number" min="5" max="3600" step="1">
+  <span class="muted">BPM</span><input id="iBpm" type="number" min="30" max="300" step="1">
+  <span class="muted">Yakala</span>
+  <select id="iSnap"><option value="0">Yok</option><option value="0.1">0.1 sn</option><option value="0.5">0.5 sn</option><option value="beat">Vuruş</option><option value="half">½ Vuruş</option></select>
+  <div class="sep"></div>
+  <label class="muted" for="iAudio" style="cursor:pointer">🎵 Müzik</label><input id="iAudio" type="file" accept="audio/*" style="width:150px">
+  <div class="sep"></div>
+  <span class="muted">Master</span><input id="iMaster" type="range" min="0" max="255" value="255" style="width:90px">
+  <button id="bBlack" class="danger" title="Karartma (B)">Karartma</button>
+  <div class="sep"></div>
+  <span class="dot" id="wsDot"></span>
+  <input id="iHost" placeholder="ESP32 IP / sahne.local" style="width:150px">
+  <button id="bConn">Bağlan</button>
+  <div class="sep"></div>
+  <button id="bNew" title="Yeni show">Yeni</button>
+  <button id="bDemo" title="Örnek show yükle">Örnek</button>
+  <button id="bSave" title="Dosyaya kaydet (Ctrl+S)">Kaydet</button>
+  <button id="bOpen">Aç</button><input id="iOpen" type="file" accept=".json,application/json" hidden>
+  <button id="bHelp">?</button>
+</header>
+
+<main>
+  <aside class="left">
+    <h3>Armatürler / Patch</h3>
+    <div class="box">
+      <div class="row"><select id="iNewType" style="flex:1"></select><button id="bAdd">+ Ekle</button></div>
+      <ul id="fixList"></ul>
+    </div>
+    <h3>DMX Çıkış (Evren 1)</h3>
+    <canvas id="dmx"></canvas>
+    <div class="small muted" id="dmxInfo"></div>
+  </aside>
+
+  <div id="stageWrap"><canvas id="stage"></canvas><div id="hint">Armatürleri sürükleyerek sahneye yerleştirin · Zaman çizelgesinde çift tıkla anahtar ekle</div></div>
+
+  <aside class="right">
+    <div id="props"></div>
+    <h3>Efekt Sihirbazı</h3>
+    <div class="box">
+      <div class="row"><label>Efekt</label><select id="eType" style="flex:1">
+        <option value="chase">Kovalamaca (Chase)</option>
+        <option value="rainbow">Gökkuşağı</option>
+        <option value="strobe">Flaş (Strobe)</option>
+        <option value="breathe">Nefes (Fade)</option>
+        <option value="sweep">Tarama (Hareketli kafa)</option>
+      </select></div>
+      <div class="row"><label>Hedef</label><select id="eTarget" style="flex:1"></select></div>
+      <div class="row"><label>Başlangıç</label><input id="eStart" type="number" step="0.1" min="0" style="width:70px"><button id="eNow" title="Oynatma kafasından al">⌖</button></div>
+      <div class="row"><label>Uzunluk</label><input id="eLen" type="number" step="0.5" min="0.5" value="8" style="width:70px"> sn</div>
+      <div class="row"><label>Periyot</label><input id="ePer" type="number" step="0.05" min="0.05" value="1" style="width:70px"> sn <button id="eBeat" title="BPM'e göre 1 vuruş">♩</button></div>
+      <div class="row"><label>Renk</label><input id="eCol" type="color" value="#2f8cff"></div>
+      <button id="eGo" style="width:100%">Efekti Oluştur</button>
+      <div class="small muted" style="margin-top:4px">Aralıktaki eski anahtarların üzerine yazılır. Geri al: <kbd>Ctrl+Z</kbd></div>
+    </div>
+  </aside>
+</main>
+
+<div id="tlWrap"><canvas id="tl"></canvas></div>
+
+<dialog id="help">
+  <h2 style="margin-top:0">SahneKontrol — Kısa Kılavuz</h2>
+  <p><b>1. Patch:</b> Sol panelden armatür ekleyin (RGB Par, Dimmer, Röle, Hareketli Kafa, RGBW Şerit). Her armatüre otomatik DMX adresi verilir; sağ panelden değiştirilebilir. Çakışan adresler kırmızı görünür.</p>
+  <p><b>2. Programlama:</b> Oynatma kafasını istediğiniz saniyeye getirin, sağdaki kaydırıcıları oynatın — o anda otomatik <i>anahtar (keyframe)</i> oluşur. Anahtarlar arasında geçiş <i>Yumuşak</i> (fade) veya <i>Anlık</i> olabilir.</p>
+  <p><b>3. Zaman çizelgesi:</b> Cetvele tıklayarak zamanda gezinin. Satıra <b>çift tıklayarak</b> anahtar ekleyin, anahtarları sürükleyerek taşıyın, <kbd>Del</kbd> ile silin. <kbd>Ctrl</kbd>+tekerlek yakınlaştırır, tekerlek kaydırır.</p>
+  <p><b>4. Müzik:</b> Bir ses dosyası yükleyin; dalga formu görünür ve show müzikle senkron oynar. BPM girerek vuruşlara yakalama yapabilirsiniz.</p>
+  <p><b>5. ESP32:</b> ESP32'ye <code>SahneKontrol.ino</code> yükleyin, IP adresini (veya <code>sahne.local</code>) yazıp <b>Bağlan</b>'a basın. Program 512 kanallık DMX evrenini saniyede ~30 kez WebSocket (port 81) ile gönderir; ESP32 bunu PWM LED, röle ve RS485 DMX hattına çevirir.</p>
+  <p><b>Kısayollar:</b> <kbd>Boşluk</kbd> oynat/duraklat · <kbd>Home</kbd> başa · <kbd>K</kbd> anahtar ekle · <kbd>Del</kbd> anahtar sil · <kbd>B</kbd> karartma · <kbd>Ctrl+Z</kbd> geri al · <kbd>Ctrl+S</kbd> kaydet</p>
+  <form method="dialog" style="text-align:right"><button>Tamam</button></form>
+</dialog>
+<div id="toast"></div>
+
+<script>
+"use strict";
+// ---------- Tanımlar ----------
+const TYPES = {
+  rgb:    {label:'RGB LED Par',        params:['dim','r','g','b'],                  def:{dim:0,r:255,g:255,b:255}},
+  rgbw:   {label:'RGBW LED Şerit',     params:['dim','r','g','b','w'],              def:{dim:0,r:0,g:0,b:0,w:255}},
+  dimmer: {label:'Dimmer (Lamba)',     params:['dim'],                              def:{dim:0}},
+  relay:  {label:'Röle (Aç/Kapa)',     params:['on'],                               def:{on:0}, step:true},
+  moving: {label:'Hareketli Kafa',     params:['pan','tilt','dim','r','g','b'],     def:{pan:128,tilt:128,dim:0,r:255,g:255,b:255}},
+};
+const PLABEL = {dim:'Parlaklık',r:'Kırmızı',g:'Yeşil',b:'Mavi',w:'Beyaz',pan:'Pan',tilt:'Tilt',on:'Röle'};
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+
+// ---------- Durum ----------
+let show, sel = {fix:null, key:null};
+let time = 0, playing = false, loop = false, blackout = false, master = 255;
+let undoStack = [], lastUndoPush = 0;
+let audio = null, peaks = null, peaksRate = 100;
+let ws = null, wsWanted = false, lastSend = 0, lastSentStr = '';
+let tlScroll = 0, tlPps = 40, tlVScroll = 0;
+
+function emptyShow(){ return {name:'Yeni Show', duration:60, bpm:120, snap:'0.1', fixtures:[], nextId:1}; }
+function fixById(id){ return show.fixtures.find(f=>f.id===id) || null; }
+function selFix(){ return fixById(sel.fix); }
+
+// ---------- Değerlendirme ----------
+function sortKeys(f){ f.keys.sort((a,b)=>a.t-b.t); }
+function evalFix(f,t){
+  const T = TYPES[f.type], k = f.keys;
+  if(!k.length) return {...T.def};
+  if(t <= k[0].t) return {...k[0].v};
+  if(t >= k[k.length-1].t) return {...k[k.length-1].v};
+  let i = 1; while(k[i].t < t) i++;
+  const a = k[i-1], b = k[i];
+  if(T.step || a.fade === 'step') return {...a.v};
+  const u = (t-a.t)/(b.t-a.t), o = {};
+  for(const p of T.params) o[p] = Math.round(a.v[p] + (b.v[p]-a.v[p])*u);
+  return o;
+}
+function lightColor(f, v){ // görsel renk [r,g,b], yoğunluk 0..1
+  switch(f.type){
+    case 'relay':  return [[255,200,90], v.on>127 ? 1 : 0];
+    case 'dimmer': return [[255,190,110], v.dim/255];
+    case 'rgbw':   return [[Math.min(255,v.r+v.w),Math.min(255,v.g+v.w*.95),Math.min(255,v.b+v.w*.85)], v.dim/255];
+    default:       return [[v.r,v.g,v.b], v.dim/255];
+  }
+}
+function buildUniverse(){
+  const u = new Uint8Array(512);
+  if(blackout) return u;
+  for(const f of show.fixtures){
+    const v = evalFix(f,time), P = TYPES[f.type].params;
+    P.forEach((p,i)=>{
+      const ch = f.addr-1+i; if(ch<0||ch>511) return;
+      let x = v[p];
+      if(p==='dim') x = Math.round(x*master/255);
+      u[ch] = clamp(x,0,255);
+    });
+  }
+  return u;
+}
+
+// ---------- Geri al / kayıt ----------
+function pushUndo(force){
+  const now = performance.now();
+  if(!force && now-lastUndoPush < 500) return;
+  lastUndoPush = now;
+  undoStack.push(JSON.stringify(show));
+  if(undoStack.length > 60) undoStack.shift();
+}
+function undo(){
+  if(!undoStack.length){ toast('Geri alınacak işlem yok'); return; }
+  show = JSON.parse(undoStack.pop()); sel.key = null;
+  if(!fixById(sel.fix)) sel.fix = null;
+  changed(true);
+}
+let saveTimer = 0;
+function changed(full){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{ try{ localStorage.setItem('sahnekontrol-show', JSON.stringify(show)); }catch(e){} }, 400);
+  if(full){ syncHeader(); renderFixList(); renderTargets(); }
+  renderProps();
+}
+
+// ---------- Anahtar işlemleri ----------
+function snapT(t){
+  const s = show.snap, beat = 60/show.bpm;
+  let q = s==='beat' ? beat : s==='half' ? beat/2 : parseFloat(s);
+  if(!q) return Math.max(0,t);
+  return Math.max(0, Math.round(t/q)*q);
+}
+function findKey(f,t,eps=0.03){ return f.keys.find(k=>Math.abs(k.t-t)<eps) || null; }
+function setKey(f,t,v,fade){
+  t = Math.round(t*1000)/1000;
+  let k = findKey(f,t,0.001);
+  if(k){ k.v = {...v}; if(fade) k.fade = fade; }
+  else { k = {t, v:{...v}, fade: fade || 'lin'}; f.keys.push(k); sortKeys(f); }
+  return k;
+}
+function addKeyAtPlayhead(){
+  const f = selFix(); if(!f){ toast('Önce bir armatür seçin'); return; }
+  pushUndo(true);
+  sel.key = setKey(f, time, evalFix(f,time));
+  changed();
+}
+function deleteSelKey(){
+  const f = selFix(); if(!f || !sel.key) return;
+  pushUndo(true);
+  f.keys = f.keys.filter(k=>k!==sel.key); sel.key = null; changed();
+}
+
+// ---------- Armatür ----------
+function nextFreeAddr(n){
+  const used = new Array(513).fill(false);
+  for(const f of show.fixtures) for(let i=0;i<TYPES[f.type].params.length;i++) used[f.addr+i]=true;
+  for(let a=1;a+n-1<=512;a++){ let ok=true; for(let i=0;i<n;i++) if(used[a+i]){ok=false;break;} if(ok) return a; }
+  return 1;
+}
+function addFixture(type, opt={}){
+  const T = TYPES[type];
+  const count = show.fixtures.filter(f=>f.type===type).length + 1;
+  const f = Object.assign({
+    id: show.nextId++, type, name: (T.label.split(' (')[0]) + ' ' + count,
+    addr: nextFreeAddr(T.params.length),
+    x: 0.15 + Math.random()*0.7, y: 0.25 + Math.random()*0.5, rot: 0, keys: []
+  }, opt);
+  show.fixtures.push(f);
+  return f;
+}
+function conflicts(){
+  const owner = new Map(), bad = new Set();
+  for(const f of show.fixtures){
+    for(let i=0;i<TYPES[f.type].params.length;i++){
+      const ch = f.addr+i;
+      if(ch>512) bad.add(f.id);
+      if(owner.has(ch)){ bad.add(f.id); bad.add(owner.get(ch)); } else owner.set(ch,f.id);
+    }
+  }
+  return bad;
+}
+
+// ---------- Arayüz: başlık ----------
+function syncHeader(){
+  $('iDur').value = show.duration; $('iBpm').value = show.bpm; $('iSnap').value = show.snap;
+}
+function fmtTime(t){
+  const m = Math.floor(t/60), s = t - m*60;
+  return String(m).padStart(2,'0') + ':' + s.toFixed(2).padStart(5,'0');
+}
+function toast(msg){ const el=$('toast'); el.textContent=msg; el.style.opacity=1; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.opacity=0,1800); }
+
+// ---------- Arayüz: armatür listesi ----------
+function renderFixList(){
+  const bad = conflicts(), ul = $('fixList'); ul.innerHTML = '';
+  for(const f of show.fixtures){
+    const li = document.createElement('li');
+    if(f.id===sel.fix) li.classList.add('sel');
+    if(bad.has(f.id)) li.classList.add('conflict');
+    const n = TYPES[f.type].params.length;
+    li.innerHTML = `<span class="sw"></span><span class="nm"></span><span class="ad">${f.addr}${n>1?'–'+(f.addr+n-1):''}</span>`;
+    li.querySelector('.nm').textContent = f.name;
+    li.title = TYPES[f.type].label + (bad.has(f.id) ? ' — ADRES ÇAKIŞMASI!' : '');
+    li.onclick = () => { selectFix(f.id); };
+    li._fix = f; ul.appendChild(li);
+  }
+}
+function updateSwatches(){
+  for(const li of $('fixList').children){
+    const f = li._fix, [c,I] = lightColor(f, evalFix(f,time));
+    li.firstChild.style.background = `rgb(${c.map(x=>Math.round(x*I)).join(',')})`;
+  }
+}
+function selectFix(id){
+  sel.fix = id; sel.key = null;
+  renderFixList(); renderProps();
+}
+
+// ---------- Arayüz: özellikler paneli ----------
+function renderProps(){
+  const box = $('props'), f = selFix();
+  if(!f){
+    box.innerHTML = `<h3>Özellikler</h3><div class="box muted">Bir armatür seçin (listeden, sahneden veya zaman çizelgesinden).<br><br>Toplam: ${show.fixtures.length} armatür, ${show.fixtures.reduce((s,f)=>s+f.keys.length,0)} anahtar.</div>`;
+    return;
+  }
+  const T = TYPES[f.type], v = evalFix(f,time), key = sel.key && f.keys.includes(sel.key) ? sel.key : findKey(f,time);
+  let h = `<h3>Özellikler — ${T.label}</h3><div class="box">
+    <div class="row"><label>Ad</label><input id="pName" style="flex:1"></div>
+    <div class="row"><label>DMX adres</label><input id="pAddr" type="number" min="1" max="512"><span class="muted small">${T.params.length} kanal</span></div>
+    ${f.type==='moving'?'<div class="row"><label>Yön (°)</label><input id="pRot" type="number" step="15"></div>':''}
+    <div class="row"><button id="pDup" style="flex:1">Kopyala</button><button id="pDel" style="flex:1">Sil</button></div>
+  </div>
+  <h3>Değerler @ ${fmtTime(time)}</h3><div class="box">`;
+  for(const p of T.params){
+    if(p==='on') h += `<div class="row"><label>${PLABEL[p]}</label><button id="pOn" class="${v.on>127?'on':''}" style="flex:1">${v.on>127?'AÇIK':'KAPALI'}</button></div>`;
+    else h += `<div class="row"><label>${PLABEL[p]}</label><input type="range" min="0" max="255" data-p="${p}" value="${v[p]}"><span class="val" data-v="${p}">${v[p]}</span></div>`;
+  }
+  if(T.params.includes('r')) h += `<div class="row"><label>Renk</label><input id="pCol" type="color" value="#${[v.r,v.g,v.b].map(x=>x.toString(16).padStart(2,'0')).join('')}"></div>`;
+  h += `<div class="row"><button id="pKey" style="flex:1" title="K">◆ Anahtar ekle</button><button id="pKDel" style="flex:1" ${key?'':'disabled'}>Anahtarı sil</button></div>`;
+  if(key && !T.step) h += `<div class="row"><label>Sonraki geçiş</label><select id="pFade" style="flex:1"><option value="lin">Yumuşak (fade)</option><option value="step">Anlık</option></select></div>`;
+  h += `<div class="small muted">${key?'Bu anda anahtar var — değişiklikler anahtara yazılır.':'Değer değiştirince bu ana otomatik anahtar eklenir.'}</div></div>`;
+  box.innerHTML = h;
+
+  $('pName').value = f.name; $('pAddr').value = f.addr;
+  $('pName').oninput = e => { pushUndo(); f.name = e.target.value; changed(); renderFixList(); };
+  $('pAddr').onchange = e => { pushUndo(true); f.addr = clamp(parseInt(e.target.value)||1,1,512); changed(true); };
+  if($('pRot')){ $('pRot').value = f.rot; $('pRot').onchange = e => { pushUndo(true); f.rot = parseFloat(e.target.value)||0; changed(); }; }
+  $('pDup').onclick = () => { pushUndo(true); const c = addFixture(f.type,{name:f.name+' kopya', x:clamp(f.x+0.05,0,1), y:f.y, rot:f.rot, keys:JSON.parse(JSON.stringify(f.keys))}); sel.fix=c.id; changed(true); };
+  $('pDel').onclick = () => { if(!confirm(`"${f.name}" silinsin mi?`)) return; pushUndo(true); show.fixtures = show.fixtures.filter(x=>x!==f); sel.fix=null; sel.key=null; changed(true); };
+  $('pKey').onclick = addKeyAtPlayhead;
+  $('pKDel').onclick = () => { sel.key = key; deleteSelKey(); };
+  if($('pFade')){ $('pFade').value = key.fade||'lin'; $('pFade').onchange = e => { pushUndo(true); key.fade = e.target.value; changed(); }; }
+
+  const write = (patch) => {
+    pushUndo();
+    const cur = evalFix(f,time);
+    const k = setKey(f, time, Object.assign(cur, patch));
+    sel.key = k;
+  };
+  box.querySelectorAll('input[type=range][data-p]').forEach(r => {
+    r.oninput = () => { write({[r.dataset.p]: +r.value}); box.querySelector(`[data-v="${r.dataset.p}"]`).textContent = r.value; changed.soft(); };
+    r.onchange = () => changed();
+  });
+  if($('pOn')) $('pOn').onclick = () => { write({on: v.on>127?0:255}); changed(); };
+  if($('pCol')) $('pCol').oninput = e => {
+    const h = e.target.value, c = {r:parseInt(h.substr(1,2),16), g:parseInt(h.substr(3,2),16), b:parseInt(h.substr(5,2),16)};
+    const cur = evalFix(f,time); if(cur.dim===0) c.dim = 255;
+    write(c); updatePropValues(); changed.soft();
+  };
+}
+changed.soft = () => { clearTimeout(saveTimer); saveTimer = setTimeout(()=>{ try{ localStorage.setItem('sahnekontrol-show', JSON.stringify(show)); }catch(e){} }, 400); };
+function updatePropValues(){ // oynatırken kaydırıcıları güncelle
+  const f = selFix(); if(!f) return;
+  const v = evalFix(f,time), box = $('props');
+  if(box.contains(document.activeElement) && document.activeElement.type==='range') return;
+  box.querySelectorAll('input[type=range][data-p]').forEach(r => { r.value = v[r.dataset.p]; });
+  box.querySelectorAll('[data-v]').forEach(s => s.textContent = v[s.dataset.v]);
+  const on = $('pOn'); if(on){ on.className = v.on>127?'on':''; on.textContent = v.on>127?'AÇIK':'KAPALI'; }
+  const col = $('pCol'); if(col && document.activeElement!==col) col.value = '#'+[v.r,v.g,v.b].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const h = box.querySelectorAll('h3')[1]; if(h) h.textContent = 'Değerler @ ' + fmtTime(time);
+}
+
+// ---------- Sahne çizimi ----------
+const stage = $('stage'), sctx = stage.getContext('2d');
+let stageRect = {x:0,y:0,w:1,h:1}, drag = null;
+function fitCanvas(c){
+  const r = c.getBoundingClientRect(), d = devicePixelRatio||1;
+  const w = Math.max(1,Math.round(r.width*d)), h = Math.max(1,Math.round(r.height*d));
+  if(c.width!==w || c.height!==h){ c.width=w; c.height=h; }
+  return {w:r.width, h:r.height, d};
+}
+function drawStage(){
+  const {w,h,d} = fitCanvas(stage), g = sctx;
+  g.setTransform(d,0,0,d,0,0);
+  g.fillStyle = '#07080b'; g.fillRect(0,0,w,h);
+  const pad = 24, ar = 16/9;
+  let sw = w-pad*2, sh = sw/ar; if(sh > h-pad*2){ sh = h-pad*2; sw = sh*ar; }
+  const sx = (w-sw)/2, sy = (h-sh)/2; stageRect = {x:sx,y:sy,w:sw,h:sh};
+  const sc = sw/800;
+  // zemin
+  g.fillStyle = '#0d0f14'; g.fillRect(sx,sy,sw,sh);
+  g.strokeStyle = '#1a1e27'; g.lineWidth = 1;
+  for(let i=1;i<16;i++){ const x=sx+sw*i/16; g.beginPath(); g.moveTo(x,sy); g.lineTo(x,sy+sh); g.stroke(); }
+  for(let i=1;i<9;i++){ const y=sy+sh*i/9; g.beginPath(); g.moveTo(sx,y); g.lineTo(sx+sw,y); g.stroke(); }
+  g.strokeStyle = '#2f3644'; g.strokeRect(sx,sy,sw,sh);
+  g.fillStyle = '#3a4150'; g.font = '11px system-ui'; g.fillText('SEYİRCİ ↓', sx+sw/2-28, sy+sh+15); g.fillText('SAHNE — üstten görünüm', sx+6, sy-7);
+
+  // ışık
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for(const f of show.fixtures){
+    const v = evalFix(f,time), [c,I0] = lightColor(f,v), I = blackout ? 0 : I0*(f.type==='relay'?1:master/255);
+    if(I<=0.005) continue;
+    const px = sx+f.x*sw, py = sy+f.y*sh, col = (a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+    if(f.type==='moving'){
+      const ang = ((v.pan/255)*540-270 + f.rot - 90) * Math.PI/180;
+      const len = (60 + (v.tilt/255)*320)*sc, spread = 0.13;
+      const ex = px+Math.cos(ang)*len, ey = py+Math.sin(ang)*len;
+      const lg = g.createLinearGradient(px,py,ex,ey); lg.addColorStop(0,col(0.55*I)); lg.addColorStop(1,col(0.12*I));
+      g.fillStyle = lg; g.beginPath(); g.moveTo(px,py);
+      g.lineTo(px+Math.cos(ang-spread)*len, py+Math.sin(ang-spread)*len);
+      g.lineTo(px+Math.cos(ang+spread)*len, py+Math.sin(ang+spread)*len); g.closePath(); g.fill();
+      const r = Math.max(8, len*spread*1.1), rg = g.createRadialGradient(ex,ey,0,ex,ey,r);
+      rg.addColorStop(0,col(0.9*I)); rg.addColorStop(1,col(0));
+      g.fillStyle = rg; g.beginPath(); g.arc(ex,ey,r,0,7); g.fill();
+    } else {
+      const R = (f.type==='rgbw'?110:f.type==='relay'?55:90)*sc;
+      const rg = g.createRadialGradient(px,py,0,px,py,R);
+      rg.addColorStop(0,col(0.85*I)); rg.addColorStop(0.4,col(0.35*I)); rg.addColorStop(1,col(0));
+      g.fillStyle = rg;
+      if(f.type==='rgbw'){ g.save(); g.translate(px,py); g.scale(1.8,0.5); g.beginPath(); g.arc(0,0,R,0,7); g.restore(); g.fill(); }
+      else { g.beginPath(); g.arc(px,py,R,0,7); g.fill(); }
+    }
+  }
+  g.restore();
+
+  // gövdeler
+  for(const f of show.fixtures){
+    const v = evalFix(f,time), [c,I] = lightColor(f,v);
+    const px = sx+f.x*sw, py = sy+f.y*sh, s = f.id===sel.fix;
+    g.lineWidth = s?2:1; g.strokeStyle = s ? '#4da3ff' : '#596173';
+    g.fillStyle = `rgb(${c.map(x=>Math.round(25+x*I*0.9*(blackout?0:1))).join(',')})`;
+    g.beginPath();
+    if(f.type==='relay'){ g.rect(px-7,py-7,14,14); }
+    else if(f.type==='rgbw'){ g.rect(px-22,py-4,44,8); }
+    else if(f.type==='moving'){ g.moveTo(px,py-10); g.lineTo(px+9,py+7); g.lineTo(px-9,py+7); g.closePath(); }
+    else g.arc(px,py,8,0,7);
+    g.fill(); g.stroke();
+    g.fillStyle = s ? '#cfe4ff' : '#8a92a3'; g.font = '11px system-ui';
+    const tw = g.measureText(f.name).width; g.fillText(f.name, px-tw/2, py+22);
+  }
+  if(blackout){ g.fillStyle='#ff5d5d'; g.font='bold 14px system-ui'; g.fillText('KARARTMA', sx+sw-90, sy+20); }
+}
+function stageHit(mx,my){
+  const {x,y,w,h} = stageRect;
+  for(let i=show.fixtures.length-1;i>=0;i--){
+    const f = show.fixtures[i], px = x+f.x*w, py = y+f.y*h;
+    if(Math.abs(mx-px) < (f.type==='rgbw'?24:12) && Math.abs(my-py) < 12) return f;
+  }
+  return null;
+}
+stage.addEventListener('pointerdown', e => {
+  const r = stage.getBoundingClientRect(), mx = e.clientX-r.left, my = e.clientY-r.top;
+  const f = stageHit(mx,my);
+  if(f){ selectFix(f.id); pushUndo(true); drag = {f, ox: mx-(stageRect.x+f.x*stageRect.w), oy: my-(stageRect.y+f.y*stageRect.h)}; stage.setPointerCapture(e.pointerId); }
+  else { sel.fix = null; sel.key = null; renderFixList(); renderProps(); }
+});
+stage.addEventListener('pointermove', e => {
+  const r = stage.getBoundingClientRect(), mx = e.clientX-r.left, my = e.clientY-r.top;
+  if(drag){
+    drag.f.x = clamp((mx-drag.ox-stageRect.x)/stageRect.w, 0, 1);
+    drag.f.y = clamp((my-drag.oy-stageRect.y)/stageRect.h, 0, 1);
+  } else stage.style.cursor = stageHit(mx,my) ? 'grab' : 'default';
+});
+stage.addEventListener('pointerup', () => { if(drag){ drag = null; changed.soft(); } });
+
+// ---------- Zaman çizelgesi ----------
+const tl = $('tl'), tctx = tl.getContext('2d');
+const GUT = 160, RUL = 24, ROW = 26;
+let tlDrag = null;
+function waveH(){ return peaks ? 44 : 0; }
+function t2x(t){ return GUT + (t-tlScroll)*tlPps; }
+function x2t(x){ return (x-GUT)/tlPps + tlScroll; }
+function rowY(i){ return RUL + waveH() + i*ROW - tlVScroll; }
+function keyColor(f,v){ const [c,I] = lightColor(f,v); return [c, I]; }
+function drawTimeline(){
+  const {w,h,d} = fitCanvas(tl), g = tctx;
+  g.setTransform(d,0,0,d,0,0);
+  g.fillStyle = '#12151b'; g.fillRect(0,0,w,h);
+  const top = RUL + waveH();
+  // ızgara
+  const beat = 60/show.bpm, useBeat = show.snap==='beat'||show.snap==='half';
+  let step = useBeat ? beat : 1; while(step*tlPps < 14) step *= 2;
+  let major = useBeat ? beat*4 : (tlPps<12?10:tlPps<30?5:1);
+  for(let t = Math.floor(tlScroll/step)*step; t <= x2t(w); t += step){
+    const x = t2x(t); if(x<GUT) continue;
+    const isMaj = Math.abs(t/major - Math.round(t/major)) < 1e-6;
+    g.strokeStyle = isMaj ? '#2a303c' : '#1b1f27'; g.beginPath(); g.moveTo(x+.5,RUL); g.lineTo(x+.5,h); g.stroke();
+  }
+  // satırlar
+  show.fixtures.forEach((f,i) => {
+    const y = rowY(i); if(y+ROW < top || y > h) return;
+    if(f.id===sel.fix){ g.fillStyle = '#1a2536'; g.fillRect(GUT,y,w-GUT,ROW); }
+    g.strokeStyle = '#1f232c'; g.beginPath(); g.moveTo(GUT,y+ROW+.5); g.lineTo(w,y+ROW+.5); g.stroke();
+    const T = TYPES[f.type], k = f.keys;
+    // renk çubuğu
+    for(let j=0;j<k.length;j++){
+      const a = k[j], b = k[j+1], x0 = t2x(a.t), x1 = b ? t2x(b.t) : t2x(show.duration);
+      if(x1 < GUT || x0 > w) continue;
+      const [ca,Ia] = keyColor(f,a.v), [cb,Ib] = b ? keyColor(f,b.v) : [ca,Ia];
+      const step = T.step || a.fade==='step' || !b;
+      const lg = g.createLinearGradient(x0,0,x1,0);
+      const cs = (c,I)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${0.12+0.78*I})`;
+      lg.addColorStop(0,cs(ca,Ia)); lg.addColorStop(1, step ? cs(ca,Ia) : cs(cb,Ib));
+      g.fillStyle = lg; g.fillRect(Math.max(GUT,x0), y+7, Math.min(w,x1)-Math.max(GUT,x0), ROW-14);
+      if(f.type==='moving'){ // pan eğrisi
+        g.strokeStyle = '#ffffff55'; g.beginPath();
+        g.moveTo(x0, y+ROW-4-(a.v.pan/255)*(ROW-8));
+        g.lineTo(x1, y+ROW-4-((step?a:b).v.pan/255)*(ROW-8)); g.stroke();
+      }
+    }
+    // anahtarlar
+    for(const key of k){
+      const x = t2x(key.t); if(x<GUT-6||x>w+6) continue;
+      const s = key===sel.key, cy = y+ROW/2;
+      g.fillStyle = s ? '#ffffff' : (key.fade==='step'&&!T.step ? '#ffb648' : '#cfd6e2');
+      g.strokeStyle = s ? '#4da3ff' : '#000'; g.lineWidth = s?2:1;
+      g.beginPath(); g.moveTo(x,cy-6); g.lineTo(x+5,cy); g.lineTo(x,cy+6); g.lineTo(x-5,cy); g.closePath(); g.fill(); g.stroke();
+    }
+  });
+  // dalga formu
+  if(peaks){
+    const wy = RUL, wh = waveH();
+    g.fillStyle = '#0c0e12'; g.fillRect(GUT,wy,w-GUT,wh);
+    g.fillStyle = '#3a7bd5';
+    for(let x=GUT;x<w;x++){
+      const t0 = x2t(x), t1 = x2t(x+1);
+      let i0 = Math.floor(t0*peaksRate), i1 = Math.max(i0+1, Math.floor(t1*peaksRate)), m = 0;
+      for(let i=i0;i<i1&&i<peaks.length;i++) if(i>=0 && peaks[i]>m) m = peaks[i];
+      const ph = m*(wh-4); g.fillRect(x, wy+wh/2-ph/2, 1, Math.max(1,ph));
+    }
+  }
+  // süre sonu
+  const xe = t2x(show.duration);
+  if(xe < w){ g.fillStyle = '#00000088'; g.fillRect(Math.max(GUT,xe),RUL,w-Math.max(GUT,xe),h); }
+  // cetvel
+  g.fillStyle = '#1b1f27'; g.fillRect(0,0,w,RUL);
+  g.fillStyle = '#8a92a3'; g.font = '10px ui-monospace,monospace'; g.strokeStyle = '#3a4150';
+  let lstep = 1; while(lstep*tlPps < 60) lstep = lstep<5 ? lstep+ (lstep===1?1:3) : lstep*2;
+  for(let t = Math.floor(tlScroll/lstep)*lstep; t <= x2t(w); t += lstep){
+    const x = t2x(t); if(x<GUT) continue;
+    g.beginPath(); g.moveTo(x+.5,RUL-8); g.lineTo(x+.5,RUL); g.stroke();
+    g.fillText(fmtTime(t).replace(/\.\d+$/,''), x+3, 12);
+  }
+  // sol kolon
+  g.fillStyle = '#171a21'; g.fillRect(0,RUL,GUT,h);
+  if(peaks){ g.fillStyle='#8a92a3'; g.font='11px system-ui'; g.fillText('🎵 Müzik', 10, RUL+waveH()/2+4); }
+  g.save(); g.beginPath(); g.rect(0,top,w,h-top); g.clip();
+  show.fixtures.forEach((f,i) => {
+    const y = rowY(i); if(y+ROW<top||y>h) return;
+    const [c,I] = lightColor(f, evalFix(f,time));
+    g.fillStyle = `rgb(${c.map(x=>Math.round(x*I)).join(',')})`; g.fillRect(8,y+8,10,10);
+    g.fillStyle = f.id===sel.fix ? '#cfe4ff' : '#c4cad6'; g.font = '12px system-ui';
+    g.fillText(f.name.length>18 ? f.name.slice(0,17)+'…' : f.name, 24, y+17);
+    g.fillStyle = '#596173'; g.font='10px ui-monospace,monospace'; g.fillText(String(f.addr), GUT-28, y+17);
+  });
+  g.restore();
+  g.strokeStyle = '#2a2f3a'; g.beginPath(); g.moveTo(GUT+.5,0); g.lineTo(GUT+.5,h); g.stroke();
+  g.fillStyle = '#8a92a3'; g.font = '10px system-ui'; g.fillText('Zaman çizelgesi', 8, 15);
+  if(!show.fixtures.length){ g.fillStyle='#596173'; g.font='13px system-ui'; g.fillText('Armatür ekleyin veya "Örnek" düğmesine basın.', GUT+20, top+30); }
+  // oynatma kafası
+  const px = t2x(time);
+  if(px >= GUT){ g.strokeStyle = '#ff4d4d'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px,0); g.lineTo(px,h); g.stroke();
+    g.fillStyle = '#ff4d4d'; g.beginPath(); g.moveTo(px-6,0); g.lineTo(px+6,0); g.lineTo(px,8); g.fill(); }
+}
+function tlHit(mx,my){
+  const top = RUL + waveH();
+  if(my < top) return {zone:'ruler'};
+  const i = Math.floor((my + tlVScroll - top)/ROW), f = show.fixtures[i];
+  if(!f) return {zone:'empty'};
+  if(mx < GUT) return {zone:'name', f};
+  const cy = rowY(i)+ROW/2;
+  for(const k of f.keys){ if(Math.abs(t2x(k.t)-mx) < 7 && Math.abs(cy-my) < 9) return {zone:'key', f, k}; }
+  return {zone:'row', f};
+}
+function seek(t){
+  time = clamp(t,0,show.duration);
+  if(audio) try{ audio.currentTime = Math.min(time, audio.duration||time); }catch(e){}
+  if(!playing) renderProps();
+}
+tl.addEventListener('pointerdown', e => {
+  const r = tl.getBoundingClientRect(), mx = e.clientX-r.left, my = e.clientY-r.top, hit = tlHit(mx,my);
+  tl.setPointerCapture(e.pointerId);
+  if(hit.zone==='ruler'){ if(mx>=GUT){ seek(snapT(x2t(mx))); tlDrag = {mode:'seek'}; } }
+  else if(hit.zone==='key'){
+    sel.fix = hit.f.id; sel.key = hit.k; pushUndo(true);
+    tlDrag = {mode:'key', f:hit.f, k:hit.k, dx: mx - t2x(hit.k.t)};
+    seek(hit.k.t); renderFixList(); renderProps();
+  }
+  else if(hit.zone==='row' || hit.zone==='name'){
+    sel.fix = hit.f.id; sel.key = null;
+    if(hit.zone==='row'){ seek(snapT(x2t(mx))); tlDrag = {mode:'seek'}; }
+    renderFixList(); renderProps();
+  }
+});
+tl.addEventListener('pointermove', e => {
+  const r = tl.getBoundingClientRect(), mx = e.clientX-r.left, my = e.clientY-r.top;
+  if(!tlDrag){ const h = tlHit(mx,my); tl.style.cursor = h.zone==='key' ? 'ew-resize' : (h.zone==='ruler'||h.zone==='row') && mx>=GUT ? 'text' : 'default'; return; }
+  if(tlDrag.mode==='seek') seek(snapT(x2t(Math.max(GUT,mx))));
+  else if(tlDrag.mode==='key'){
+    let t = clamp(snapT(x2t(mx - tlDrag.dx)), 0, show.duration);
+    // aynı zamandaki başka anahtarın üstüne binmesin
+    if(!tlDrag.f.keys.some(k => k!==tlDrag.k && Math.abs(k.t-t)<0.001)){ tlDrag.k.t = Math.round(t*1000)/1000; sortKeys(tlDrag.f); seek(tlDrag.k.t); }
+  }
+});
+tl.addEventListener('pointerup', () => { if(tlDrag && tlDrag.mode==='key') changed(); tlDrag = null; });
+tl.addEventListener('dblclick', e => {
+  const r = tl.getBoundingClientRect(), mx = e.clientX-r.left, my = e.clientY-r.top, hit = tlHit(mx,my);
+  if(hit.zone==='row'){
+    pushUndo(true); const t = snapT(x2t(mx));
+    sel.fix = hit.f.id; sel.key = setKey(hit.f, t, evalFix(hit.f,t)); seek(t); renderFixList(); changed();
+  }
+});
+tl.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = tl.getBoundingClientRect(), mx = e.clientX-r.left;
+  if(e.ctrlKey || e.metaKey){
+    const tAt = x2t(Math.max(GUT,mx));
+    tlPps = clamp(tlPps * (e.deltaY<0 ? 1.15 : 1/1.15), 4, 800);
+    tlScroll = Math.max(0, tAt - (Math.max(GUT,mx)-GUT)/tlPps);
+  } else if(e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || show.fixtures.length*ROW <= tl.clientHeight-RUL-waveH()){
+    tlScroll = Math.max(0, tlScroll + (e.deltaX||e.deltaY)/tlPps);
+  } else {
+    const maxV = Math.max(0, show.fixtures.length*ROW - (tl.clientHeight-RUL-waveH()) + 10);
+    tlVScroll = clamp(tlVScroll + e.deltaY, 0, maxV);
+  }
+}, {passive:false});
+
+// ---------- DMX monitör ----------
+const dmxC = $('dmx'), dctx = dmxC.getContext('2d');
+function drawDmx(u){
+  const {w,h,d} = fitCanvas(dmxC), g = dctx; g.setTransform(d,0,0,d,0,0);
+  g.fillStyle = '#000'; g.fillRect(0,0,w,h);
+  let maxCh = 0; for(const f of show.fixtures) maxCh = Math.max(maxCh, f.addr-1+TYPES[f.type].params.length);
+  const n = clamp(Math.ceil(Math.max(maxCh,32)/32)*32, 32, 512), cols = 32, rows = n/cols;
+  const cw = w/cols, rh = h/rows;
+  for(let i=0;i<n;i++){
+    const x = (i%cols)*cw, y = Math.floor(i/cols)*rh, v = u[i]/255;
+    g.fillStyle = '#151820'; g.fillRect(x+.5,y+.5,cw-1,rh-1);
+    if(v>0){ g.fillStyle = `hsl(${210-v*170},90%,${35+v*25}%)`; const bh=(rh-1)*v; g.fillRect(x+.5,y+rh-.5-bh,cw-1,bh); }
+  }
+  $('dmxInfo').textContent = `Kanal 1–${n} gösteriliyor · kullanılan: ${maxCh}/512`;
+}
+
+// ---------- ESP32 bağlantısı ----------
+function setDot(s){ $('wsDot').className = 'dot ' + s; }
+function connect(){
+  const host = $('iHost').value.trim(); if(!host){ toast('ESP32 IP adresini yazın'); return; }
+  localStorage.setItem('sahnekontrol-host', host);
+  if(ws){ wsWanted = false; ws.close(); ws = null; $('bConn').textContent='Bağlan'; setDot(''); return; }
+  wsWanted = true; openWs(host);
+}
+function openWs(host){
+  setDot('wait'); $('bConn').textContent = 'Kes';
+  let url = host.startsWith('ws') ? host : `ws://${host}${host.includes(':')?'':':81'}/`;
+  try{ ws = new WebSocket(url); }catch(e){ setDot('err'); toast('Bağlantı hatası: '+e.message); ws=null; $('bConn').textContent='Bağlan'; return; }
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { setDot('ok'); toast('ESP32 bağlandı'); lastSentStr=''; };
+  ws.onmessage = ev => { if(typeof ev.data==='string'){ try{ const j=JSON.parse(ev.data); if(j.cihaz) toast(`${j.cihaz} · ${j.cikis} çıkış · v${j.surum}`); }catch(e){} } };
+  ws.onerror = () => setDot('err');
+  ws.onclose = () => { setDot(wsWanted?'err':''); ws = null;
+    if(wsWanted){ $('bConn').textContent='Kes'; setTimeout(()=>{ if(wsWanted && !ws) openWs(host); }, 2000); }
+    else $('bConn').textContent='Bağlan'; };
+}
+function sendOutput(u, now){
+  if(!ws || ws.readyState!==1) return;
+  if(now - lastSend < 33) return;
+  const s = u.join(',');
+  if(s===lastSentStr && now-lastSend < 1000) return;
+  if(ws.bufferedAmount > 4096) return;
+  ws.send(u.buffer); lastSend = now; lastSentStr = s;
+}
+
+// ---------- Müzik ----------
+$('iAudio').onchange = async e => {
+  const file = e.target.files[0]; if(!file) return;
+  if(audio){ audio.pause(); URL.revokeObjectURL(audio.src); }
+  audio = new Audio(URL.createObjectURL(file)); audio.preload = 'auto';
+  audio.onloadedmetadata = () => {
+    if(audio.duration > show.duration){ pushUndo(true); show.duration = Math.ceil(audio.duration); syncHeader(); changed.soft(); }
+    audio.currentTime = Math.min(time, audio.duration);
+  };
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+    const buf = await ac.decodeAudioData(await file.arrayBuffer());
+    const data = buf.getChannelData(0), per = Math.floor(buf.sampleRate/peaksRate), p = new Float32Array(Math.ceil(data.length/per));
+    let mx = 0;
+    for(let i=0;i<p.length;i++){ let m=0; for(let j=i*per, e2=Math.min(data.length,j+per); j<e2; j+=4){ const a=Math.abs(data[j]); if(a>m) m=a; } p[i]=m; if(m>mx) mx=m; }
+    if(mx>0) for(let i=0;i<p.length;i++) p[i]/=mx;
+    peaks = p; ac.close();
+  }catch(err){ peaks = null; toast('Dalga formu çizilemedi, müzik yine de çalar'); }
+  toast('Müzik yüklendi: '+file.name);
+};
+
+// ---------- Oynatma ----------
+function play(){
+  if(playing){ pause(); return; }
+  if(time >= show.duration) seek(0);
+  playing = true; $('bPlay').textContent = '⏸'; $('bPlay').classList.add('on');
+  if(audio){ audio.currentTime = time; audio.play().catch(()=>{}); }
+}
+function pause(){ playing = false; $('bPlay').textContent = '▶'; $('bPlay').classList.remove('on'); if(audio) audio.pause(); renderProps(); }
+function stop(){ pause(); seek(0); }
+let lastFrame = performance.now(), lastPropUpd = 0;
+function frame(now){
+  const dt = (now-lastFrame)/1000; lastFrame = now;
+  if(playing){
+    if(audio && !audio.paused && !audio.ended && audio.currentTime < (audio.duration||0)) time = audio.currentTime;
+    else time += dt;
+    if(time >= show.duration){
+      if(loop){ time = 0; if(audio){ audio.currentTime = 0; audio.play().catch(()=>{}); } }
+      else { time = show.duration; pause(); }
+    }
+    // oynatma kafasını görünür tut
+    const w = tl.clientWidth;
+    if(t2x(time) > w-40) tlScroll = time - (w-GUT)*0.1/tlPps;
+    if(t2x(time) < GUT) tlScroll = Math.max(0,time-1);
+    if(now-lastPropUpd > 100){ updatePropValues(); lastPropUpd = now; }
+  }
+  $('clock').textContent = fmtTime(time);
+  const u = buildUniverse();
+  drawStage(); drawTimeline(); drawDmx(u); updateSwatches();
+  sendOutput(u, now);
+  requestAnimationFrame(frame);
+}
+
+// ---------- Efekt sihirbazı ----------
+function renderTargets(){
+  const s = $('eTarget'), old = s.value;
+  let h = '<option value="sel">Seçili armatür</option><option value="all">Tüm armatürler</option>';
+  for(const t in TYPES) if(show.fixtures.some(f=>f.type===t)) h += `<option value="type:${t}">Tüm ${TYPES[t].label}</option>`;
+  s.innerHTML = h; if([...s.options].some(o=>o.value===old)) s.value = old;
+}
+function targets(){
+  const v = $('eTarget').value;
+  if(v==='sel') return selFix() ? [selFix()] : [];
+  if(v==='all') return show.fixtures.slice();
+  return show.fixtures.filter(f=>f.type===v.slice(5));
+}
+function hsv(h){ const f=(n)=>{ const k=(n+h*6)%6; return Math.round(255*(1-Math.max(0,Math.min(k,4-k,1)))); }; return [f(5),f(3),f(1)]; }
+function levelVals(f,t,level,col){
+  const base = evalFix(f,t);
+  switch(f.type){
+    case 'relay': return {on: level>127?255:0};
+    case 'dimmer': return {dim: level};
+    case 'rgbw': return {dim: level, r:col[0], g:col[1], b:col[2], w:0};
+    case 'moving': return {...base, dim: level, r:col[0], g:col[1], b:col[2]};
+    default: return {dim: level, r:col[0], g:col[1], b:col[2]};
+  }
+}
+function genEffect(quiet){
+  const list = targets(); if(!list.length){ toast('Hedef armatür yok'); return; }
+  const type = $('eType').value, t0 = Math.max(0, parseFloat($('eStart').value)||0);
+  const L = Math.max(0.5, parseFloat($('eLen').value)||8), P = Math.max(0.05, parseFloat($('ePer').value)||1);
+  const hex = $('eCol').value, col = [1,3,5].map(i=>parseInt(hex.substr(i,2),16));
+  const t1 = Math.min(show.duration, t0+L), N = list.length;
+  const usable = type==='sweep' ? list.filter(f=>f.type==='moving') : type==='rainbow' ? list.filter(f=>TYPES[f.type].params.includes('r')) : list;
+  if(!usable.length){ toast(type==='sweep' ? 'Hedefte hareketli kafa yok' : 'Hedefte renkli armatür yok'); return; }
+  pushUndo(true);
+  const before = new Map(usable.map(f=>[f, evalFix(f,t1+0.0005)]));
+  for(const f of usable) f.keys = f.keys.filter(k => k.t < t0-0.0005 || k.t > t1+0.0005);
+  const put = (f,t,v,fade) => setKey(f, Math.min(t,t1), v, fade);
+  if(type==='chase'){
+    const stepLen = P/N; let s = 0; const last = new Map();
+    for(let t=t0; t<t1-1e-6; t+=stepLen, s++){
+      usable.forEach((f,i) => { const lv = (s%N)===i ? 255 : 0; if(last.get(f)!==lv){ put(f,t,levelVals(f,t,lv,col),'step'); last.set(f,lv); } });
+    }
+  } else if(type==='strobe'){
+    let on = true;
+    for(let t=t0; t<t1-1e-6; t+=P/2, on=!on) usable.forEach(f => put(f,t,levelVals(f,t,on?255:0,col),'step'));
+  } else if(type==='breathe'){
+    let up = true;
+    for(let t=t0; t<=t1+1e-6; t+=P/2, up=!up) usable.forEach(f => put(f,t,levelVals(f,t,up?0:255,col),'lin'));
+  } else if(type==='rainbow'){
+    usable.forEach((f,i) => {
+      for(let t=t0; t<=t1+1e-6; t+=P/6){ const c = hsv((((t-t0)/P) + i/N) % 1); put(f,t,levelVals(f,t,255,c),'lin'); }
+    });
+  } else if(type==='sweep'){
+    usable.forEach((f,i) => {
+      let k = 0;
+      for(let t=t0; t<=t1+1e-6; t+=P/2, k++){ const v = evalFix(f,t); v.pan = ((k+i)%2) ? 85 : 170; v.tilt = 170; if(v.dim===0){ v.dim=255; v.r=col[0]; v.g=col[1]; v.b=col[2]; } put(f,t,v,'lin'); }
+    });
+  }
+  // efekt bitince önceki duruma dön
+  if(t1 < show.duration) for(const f of usable) setKey(f, Math.min(show.duration, t1+0.001), before.get(f), 'lin');
+  changed(); if(quiet!==true) toast(`Efekt oluşturuldu: ${usable.length} armatür`);
+}
+$('eGo').onclick = () => genEffect();
+$('eNow').onclick = () => $('eStart').value = time.toFixed(2);
+$('eBeat').onclick = () => $('ePer').value = (60/show.bpm).toFixed(3);
+
+// ---------- Örnek show ----------
+function demoShow(){
+  show = emptyShow(); show.name = 'Örnek Show'; show.duration = 32; show.bpm = 120; show.snap = 'half';
+  const pars = [0,1,2,3].map(i => addFixture('rgb', {name:'Par '+(i+1), x:0.2+i*0.2, y:0.18}));
+  const mh = [0,1].map(i => addFixture('moving', {name:'Kafa '+(i+1), x:0.3+i*0.4, y:0.08, rot:180}));
+  const strip = addFixture('rgbw', {name:'Şerit Ön', x:0.5, y:0.92});
+  const rl = [0,1].map(i => addFixture('relay', {name:['Duman Mak.','Kapı Işığı'][i], x:0.06+i*0.88, y:0.55}));
+  const dim = addFixture('dimmer', {name:'Salon Lamba', x:0.5, y:0.55});
+  // salon lambası: açık → kararır
+  setKey(dim,0,{dim:255}); setKey(dim,3,{dim:255}); setKey(dim,5,{dim:0});
+  setKey(rl[1],0,{on:255}); setKey(rl[1],4,{on:0});
+  setKey(strip,0,{dim:0,r:0,g:0,b:0,w:255}); setKey(strip,4,{dim:200,r:0,g:0,b:0,w:255}); setKey(strip,8,{dim:120,r:255,g:80,b:0,w:0});
+  setKey(strip,24,{dim:255,r:0,g:120,b:255,w:0}); setKey(strip,31,{dim:0,r:0,g:120,b:255,w:0});
+  setKey(rl[0],6,{on:255}); setKey(rl[0],9,{on:0}); setKey(rl[0],20,{on:255}); setKey(rl[0],22,{on:0});
+  mh.forEach((f,i) => {
+    setKey(f,0,{pan:128,tilt:60,dim:0,r:255,g:255,b:255});
+    setKey(f,5,{pan:128,tilt:60,dim:255,r:255,g:255,b:255});
+    for(let k=0;k<6;k++) setKey(f,6+k*2,{pan:(k+i)%2?80:176,tilt:180,dim:255,r:i?255:60,g:i?60:120,b:255});
+    setKey(f,24,{pan:128,tilt:200,dim:255,r:255,g:255,b:255});
+    setKey(f,31,{pan:128,tilt:200,dim:0,r:255,g:255,b:255});
+  });
+  // Par'lar: kovalamaca + gökkuşağı (efekt sihirbazı ile)
+  sel.fix = null;
+  const run = (type,t0,L,P,colHex) => { $('eType').value=type; renderTargets(); $('eTarget').value='type:rgb'; $('eStart').value=t0; $('eLen').value=L; $('ePer').value=P; $('eCol').value=colHex; genEffect(true); };
+  renderTargets();
+  run('breathe',4,4,2,'#ff3c00');
+  run('chase',8,8,1,'#2f8cff');
+  run('rainbow',16,8,4,'#ffffff');
+  run('strobe',24,2,0.25,'#ffffff');
+  pars.forEach(f => { setKey(f,26,{dim:255,r:255,g:255,b:255}); setKey(f,31,{dim:0,r:255,g:255,b:255}); });
+  undoStack = []; time = 0; tlScroll = 0; tlVScroll = 0;
+  $('eLen').value = 8; $('ePer').value = 1; $('eCol').value = '#2f8cff'; $('eType').value = 'chase';
+  changed(true);
+}
+
+// ---------- Kaydet / Aç ----------
+function saveFile(){
+  const blob = new Blob([JSON.stringify(show,null,1)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = (show.name||'show').replace(/[^\wçğıöşüÇĞİÖŞÜ -]/g,'_') + '.sahne.json'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000); toast('Show kaydedildi');
+}
+function validShow(s){
+  if(!s || !Array.isArray(s.fixtures)) return false;
+  s.duration = +s.duration || 60; s.bpm = +s.bpm || 120; s.snap = s.snap ?? '0.1';
+  s.fixtures = s.fixtures.filter(f => TYPES[f.type]);
+  for(const f of s.fixtures){ f.keys = Array.isArray(f.keys) ? f.keys : []; f.rot = +f.rot||0; sortKeys(f); }
+  s.nextId = Math.max(s.nextId||1, ...s.fixtures.map(f=>f.id+1), 1);
+  return true;
+}
+$('iOpen').onchange = async e => {
+  const file = e.target.files[0]; if(!file) return;
+  try{ const s = JSON.parse(await file.text()); if(!validShow(s)) throw new Error('geçersiz dosya');
+    pushUndo(true); show = s; sel = {fix:null,key:null}; seek(0); changed(true); toast('Açıldı: '+file.name);
+  }catch(err){ alert('Dosya açılamadı: '+err.message); }
+  e.target.value = '';
+};
+
+// ---------- Olaylar ----------
+for(const t in TYPES){ const o = document.createElement('option'); o.value = t; o.textContent = TYPES[t].label; $('iNewType').appendChild(o); }
+$('bAdd').onclick = () => { pushUndo(true); const f = addFixture($('iNewType').value); sel.fix = f.id; sel.key = null; changed(true); };
+$('bPlay').onclick = play; $('bStop').onclick = stop; $('bStart').onclick = () => seek(0);
+$('bLoop').onclick = () => { loop = !loop; $('bLoop').classList.toggle('on', loop); };
+$('bBlack').onclick = () => { blackout = !blackout; $('bBlack').classList.toggle('on', blackout); };
+$('iMaster').oninput = e => master = +e.target.value;
+$('iDur').onchange = e => { pushUndo(true); show.duration = clamp(parseFloat(e.target.value)||60, 5, 3600); if(time>show.duration) seek(show.duration); changed(true); };
+$('iBpm').onchange = e => { pushUndo(true); show.bpm = clamp(parseFloat(e.target.value)||120, 30, 300); changed(true); };
+$('iSnap').onchange = e => { show.snap = e.target.value; changed.soft(); };
+$('bConn').onclick = connect;
+$('iHost').value = localStorage.getItem('sahnekontrol-host') || '';
+$('iHost').onkeydown = e => { if(e.key==='Enter' && !ws) connect(); };
+$('bNew').onclick = () => { if(!confirm('Yeni boş show başlatılsın mı? (Kaydedilmemiş değişiklikler Ctrl+Z ile geri alınabilir)')) return; pushUndo(true); show = emptyShow(); sel={fix:null,key:null}; seek(0); changed(true); };
+$('bDemo').onclick = () => { if(show.fixtures.length && !confirm('Örnek show yüklensin mi? Mevcut show değiştirilecek.')) return; const prev = JSON.stringify(show); demoShow(); undoStack=[prev]; };
+$('bSave').onclick = saveFile; $('bOpen').onclick = () => $('iOpen').click();
+$('bHelp').onclick = () => $('help').showModal();
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName||'').toLowerCase();
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); saveFile(); return; }
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){ if(tag==='input' && e.target.type==='text') return; e.preventDefault(); undo(); return; }
+  if(tag==='input' && !['range','color','button'].includes(e.target.type) || tag==='select' || tag==='textarea') return;
+  if(e.code==='Space'){ e.preventDefault(); play(); }
+  else if(e.key==='Home'){ seek(0); }
+  else if(e.key==='k' || e.key==='K'){ addKeyAtPlayhead(); }
+  else if(e.key==='Delete' || e.key==='Backspace'){ if(sel.key){ e.preventDefault(); deleteSelKey(); } }
+  else if(e.key==='b' || e.key==='B'){ $('bBlack').click(); }
+  else if(e.key==='ArrowRight'){ seek(snapT(time + (e.shiftKey?1:0.1)) ); }
+  else if(e.key==='ArrowLeft'){ seek(snapT(time - (e.shiftKey?1:0.1)) ); }
+});
+
+// ---------- Başlat ----------
+(function init(){
+  let s = null; try{ s = JSON.parse(localStorage.getItem('sahnekontrol-show')); }catch(e){}
+  if(s && validShow(s) && s.fixtures.length){ show = s; changed(true); }
+  else { show = emptyShow(); demoShow(); }
+  $('eStart').value = 0;
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
