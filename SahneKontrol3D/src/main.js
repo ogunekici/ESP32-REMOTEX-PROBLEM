@@ -2,6 +2,7 @@
 import { store, on, emit, setProject, emptyProject, loadAutosave, pushUndo, clearHistory } from './state.js';
 import { $, fmtTime, clamp, toast } from './dom.js';
 import * as transport from './transport.js';
+import * as state from './state.js';
 import { initScene } from './scene3d.js';
 import { initTimeline } from './timeline.js';
 import { initEffects } from './effects.js';
@@ -47,7 +48,8 @@ function start() {
   ctx.timeline = initTimeline($('timeline'), ctx);
   ctx.effects = initEffects($('effects'), ctx);
   ctx.ui = initUI(ctx);
-  window.__sk = ctx; // hata ayıklama / testler için
+  ctx.state = state;
+  window.__sk = ctx; // hata ayıklama / testler için (ctx.state = state.js modülü)
 
   if (!saved || !saved.objects.length) {
     try { ctx.effects.buildDemoShow(); clearHistory(); } catch (e) { console.error('Örnek show kurulamadı', e); }

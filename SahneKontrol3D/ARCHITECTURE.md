@@ -210,4 +210,4 @@ Shortcuts are ignored while typing in text/number inputs. `frame(now)` may refre
 
 `npm run build`, then a Playwright smoke test (Chromium pre-installed; `require('playwright')`):
 open `file://…/SahneKontrol3D.html`, collect `pageerror` + console errors (must be none), screenshot, exercise the
-module's features through the UI. `window.__sk` exposes `ctx` for tests.
+module's features through the UI. `window.__sk` exposes `ctx` for tests; `window.__sk.state` is the whole state.js module (call its functions directly in tests).
