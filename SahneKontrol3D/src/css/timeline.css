@@ -1,0 +1,41 @@
+/* timeline.css — zaman çizelgesi paneli (timeline modülü) */
+#tlWrap{user-select:none;-webkit-user-select:none}
+#timeline{touch-action:none;cursor:default}
+
+/* Üst kenardan boyutlandırma tutamağı */
+.tl-resize{position:absolute;left:0;right:0;top:-4px;height:8px;cursor:ns-resize;z-index:5}
+.tl-resize::after{content:"";position:absolute;left:50%;top:3px;width:46px;height:3px;margin-left:-23px;border-radius:2px;background:var(--line2);opacity:0;transition:opacity .15s,background .15s}
+.tl-resize:hover::after,body.tl-resizing .tl-resize::after{opacity:1;background:var(--acc)}
+body.tl-resizing,body.tl-resizing *{cursor:ns-resize!important;user-select:none!important}
+
+/* Anahtar ipucu */
+.tl-tip{position:absolute;z-index:8;pointer-events:none;background:#0b0d11f2;border:1px solid var(--line2);border-radius:var(--r);padding:6px 9px;font-size:11px;line-height:1.45;color:var(--text);box-shadow:0 6px 18px #0009;white-space:nowrap}
+.tl-tip[hidden]{display:none}
+.tl-tip-h{display:flex;align-items:center;gap:6px;font-size:12px}
+.tl-tip-h b{font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.tl-tip .chip{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid #fff3;flex:none}
+.tl-tip-t{color:var(--muted);font-family:var(--mono);margin-top:1px}
+.tl-tip-grid{display:grid;grid-template-columns:auto auto;gap:0 14px;margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+.tl-tip-grid .k{color:var(--muted)}
+.tl-tip-grid .v{font-family:var(--mono);text-align:right}
+.tl-tip-f{margin-top:4px;color:var(--acc)}
+
+/* Sağ tık menüsü */
+.tl-menu{position:fixed;z-index:60;min-width:200px;max-width:320px;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:4px;box-shadow:0 10px 28px #000b;font-size:13px}
+.tl-menu[hidden]{display:none}
+.tl-menu:focus{outline:none}
+.tl-menu .hd{padding:3px 10px 5px;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--line);margin-bottom:3px}
+.tl-menu button{display:block;position:relative;width:100%;min-height:27px;border:0;border-radius:5px;background:transparent;padding:4px 12px 4px 28px;text-align:left;color:var(--text)}
+.tl-menu button:hover:not(:disabled),.tl-menu button:focus-visible{background:var(--acc2);color:#fff;outline:none}
+.tl-menu button.chk::before{content:"✓";position:absolute;left:10px;top:4px;color:var(--acc)}
+.tl-menu button.chk:hover::before,.tl-menu button.chk:focus-visible::before{color:#fff}
+.tl-menu button.danger{color:var(--err)}
+.tl-menu button.danger:hover:not(:disabled),.tl-menu button.danger:focus-visible{background:var(--err);color:#fff}
+.tl-menu .sep{height:1px;background:var(--line);margin:4px 6px}
+
+/* Ses dosyası bırakma */
+#tlWrap.tl-drop::after{content:"Müzik dosyasını buraya bırakın";position:absolute;inset:0;display:grid;place-items:center;background:#4da3ff1f;border:2px dashed var(--acc);color:var(--text);font-size:14px;pointer-events:none;z-index:7}
+
+/* Müzik düğmesi */
+#bMusic{max-width:210px;overflow:hidden;text-overflow:ellipsis}
+#bMusic.tl-has-music{border-color:var(--acc2);color:#d6e9ff}
