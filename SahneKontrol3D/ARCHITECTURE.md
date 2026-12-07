@@ -170,6 +170,9 @@ floor plane at `view.splHeight` using `acoustics.computeSPL` (recompute only whe
 
 ### timeline.js
 `initTimeline(canvas, ctx) → { draw(), loadMusic(file), scrollToTime(t) }`
+Optional extras (call guarded): `getSelectedKeys() → [{obj,key}]`, `deleteSelectedKeys() → count` (one pushUndo; emits
+keys-changed + selection-changed), `setKeysFade('lin'|'step')`, `removeMusic()`, `fit()`, `getView()`.
+The timeline consumes the Delete key itself only while 2+ timeline keys are multi-selected.
 One row per **light** object (project order). Ruler, waveform row when music is loaded, colour bars between keys,
 key diamonds, playhead. Click ruler/row = seek (snap), click key = select key (+seek), drag keys (snap; multi-key drag for
 keys of selected objects is a plus), double‑click row = add key with evaluated values, ctrl+wheel zoom, wheel scroll,
@@ -180,6 +183,10 @@ Keep the playhead visible during playback. Keys of hidden objects still shown. F
 
 ### effects.js
 `initEffects(container, ctx) → { buildDemoShow(), generate(opts) }`
+`generate({ type:'chase'|'rainbow'|'strobe'|'breathe'|'wave'|'crossfade'|'twinkle'|'sweep'|'fan'|'music',
+target:'sel'|'all'|'movers'|'model:<id>'|'type:<lightType>' | objects:[obj|id], start, length, period, colorA, colorB,
+direction:'fwd'|'rev'|'pingpong', level, amplitude, keepColor, seed, quiet, undo, holdBefore, restore }) → {count, objects}`.
+`buildDemoShow()` calls pushUndo itself and returns `{count}`.
 Renders the "Efekt Sihirbazı" into `#effects`. Effects (all generate ordinary keys, overwrite the target range, then
 restore the previous state after the range): Kovalamaca (chase), Gökkuşağı, Flaş (strobe), Nefes (breathe), Dalga (dim
 wave with phase), Renk geçişi (A→B), Rastgele parıltı (seeded random twinkle), Tarama (pan sweep), Yelpaze (tilt fan),
@@ -211,4 +218,5 @@ Shortcuts are ignored while typing in text/number inputs. `frame(now)` may refre
 
 `npm run build`, then a Playwright smoke test (Chromium pre-installed; `require('playwright')`):
 open `file://…/SahneKontrol3D.html`, collect `pageerror` + console errors (must be none), screenshot, exercise the
-module's features through the UI. `window.__sk` exposes `ctx` for tests; `window.__sk.state` is the whole state.js module (call its functions directly in tests).
+module's features through the UI. Playwright `setInputFiles` needs the `{name, mimeType, buffer}` form when the path has non-ASCII characters.
+`window.__sk` exposes `ctx` for tests; `window.__sk.state` is the whole state.js module (call its functions directly in tests).
