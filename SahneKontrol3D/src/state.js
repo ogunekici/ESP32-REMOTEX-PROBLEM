@@ -244,7 +244,10 @@ function makeObject(modelId, props = {}) {
     o.addr = a < 0 ? 1 : a;
     o.universe = uni;
   }
-  if (model.kind === 'speaker') o.level = 0;
+  if (model.kind === 'speaker') {
+    o.level = 0;
+    if (model.lineArray) { o.boxes = model.boxes ?? 4; o.splay = model.splay ?? 2; }
+  }
   if (model.kind === 'prop') {
     if (model.scalable) o.size = (model.body?.size || [1, 1, 1]).slice();
     if (model.color) o.color = model.color;

@@ -103,7 +103,7 @@ complete, good-looking system (lights + speakers + props) — the demo show is b
 Data: `store` (`project, sel{ids,key}, time, playing, loop, master, blackout, audio, audioName, peaks, peaksRate`),
 `PARAMS, COLOR_PARAMS, DEFAULT_VIEW, emptyProject()`.
 Events: `on(type, fn) → off`, `emit(type, detail)`. Types: `project-loaded, area-changed, objects-changed,
-object-changed{id}, keys-changed{id}, selection-changed, time, show-changed, models-changed, view-changed, playstate`.
+object-changed{id}, keys-changed{id}, selection-changed, time, show-changed, models-changed, view-changed, playstate, project-meta` (name changed; autosave only).
 **Rule: whoever mutates `store.project` emits the matching event. Call `pushUndo()` BEFORE a user-initiated mutation**
 (`pushUndo(false)` for continuous drags/sliders — merges within 500 ms).
 Models: `getModel(id)` (never null; fallback), `allModels()`, `saveCustomModel(m)`, `deleteCustomModel(id)`, `footprint(model)`.
@@ -151,6 +151,7 @@ focusSelection()
 screenshot() → Promise<Blob>  // PNG of the 3D view
 setTransformMode(mode)        // 'translate' | 'rotate' | null  (TransformControls on selection)
 getTransformMode()
+cancelAim() → bool             // cancel a pending aim (Esc); true if one was pending
 startAim()                    // next click on any surface aims all selected lights (−Y) / speakers (+Z) at that point
 addFromLibrary(modelId, clientX?, clientY?)  // place at surface under cursor (or view centre); pushUndo, addObject, select
 pickPoint(clientX, clientY) → [x,y,z] | null

@@ -22,9 +22,17 @@ export function toast(msg, kind = 'info') {
   if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
   el.textContent = msg;
   el.dataset.kind = kind;
+  // Açık bir modal diyalog varken de üstte görünsün (popover üst katmanda çizilir)
+  if (el.showPopover) {
+    if (!el.popover) el.popover = 'manual';
+    try { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); } catch (e) { /* eski tarayıcı */ }
+  }
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  toastTimer = setTimeout(() => {
+    el.classList.remove('show');
+    toastTimer = setTimeout(() => { try { if (el.hidePopover && el.matches(':popover-open')) el.hidePopover(); } catch (e) { /* */ } }, 300);
+  }, 2200);
 }
 
 /** window.confirm yerine sayfa içi onay kutusu. Promise<boolean> döner. */
