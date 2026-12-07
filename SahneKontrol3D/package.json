@@ -1,0 +1,17 @@
+{
+  "name": "sahnekontrol-3d",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SahneKontrol 3D — ışık ve ses sistemi tasarım ve show önizleme programı",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch"
+  },
+  "dependencies": {
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

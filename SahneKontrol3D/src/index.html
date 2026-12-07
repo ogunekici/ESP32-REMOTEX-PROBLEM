@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SahneKontrol 3D — Işık ve Ses Sistemi Tasarımı</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<header id="toolbar">
+  <div class="brand">Sahne<b>Kontrol</b> <small>3D</small></div>
+
+  <div class="grp" aria-label="Oynatma">
+    <button id="bStart" class="icon" title="Başa dön (Home)">⏮</button>
+    <button id="bPlay" class="icon" title="Oynat / Duraklat (Boşluk)">▶</button>
+    <button id="bStop" class="icon" title="Durdur">⏹</button>
+    <button id="bLoop" class="icon" title="Döngü">⟳</button>
+    <div id="clock" title="Zaman">00:00.00</div>
+  </div>
+
+  <div class="grp" aria-label="Show">
+    <label>Süre <input id="iDur" type="number" min="5" max="7200" step="1"></label>
+    <label>BPM <input id="iBpm" type="number" min="30" max="300" step="1"></label>
+    <label>Yakala
+      <select id="iSnap">
+        <option value="0">Yok</option><option value="0.1">0.1 sn</option><option value="0.5">0.5 sn</option><option value="1">1 sn</option>
+        <option value="beat">Vuruş</option><option value="half">½ Vuruş</option><option value="quarter">¼ Vuruş</option>
+      </select>
+    </label>
+    <button id="bMusic" title="Müzik dosyası yükle (MP3/WAV)">♫ Müzik</button>
+    <input id="iAudio" type="file" accept="audio/*" hidden>
+  </div>
+
+  <div class="grp" aria-label="Çıkış">
+    <label title="Genel parlaklık">Master <input id="iMaster" type="range" min="0" max="255" value="255"></label>
+    <button id="bBlack" class="danger" title="Karartma (B)">Karartma</button>
+  </div>
+
+  <div class="grp" aria-label="Düzen">
+    <button id="bUndo" class="icon" title="Geri al (Ctrl+Z)">↶</button>
+    <button id="bRedo" class="icon" title="Yinele (Ctrl+Y)">↷</button>
+  </div>
+
+  <div class="grp grow" aria-label="Proje">
+    <input id="iName" class="pname" title="Proje adı" spellcheck="false">
+    <button id="bArea" title="Alan / oda ayarları ve hazır şablonlar">Alan</button>
+    <button id="bBom" title="Malzeme listesi, güç ve akım hesabı">Malzeme & Güç</button>
+    <button id="bShot" title="3D görüntüyü PNG olarak kaydet">Görüntü</button>
+    <button id="bNew" title="Yeni proje">Yeni</button>
+    <button id="bOpen" title="Proje aç">Aç</button>
+    <input id="iOpen" type="file" accept=".json,.sk3d.json,application/json" hidden>
+    <button id="bSave" class="primary" title="Projeyi dosyaya kaydet (Ctrl+S)">Kaydet</button>
+    <button id="bHelp" class="icon" title="Yardım (F1)">?</button>
+  </div>
+</header>
+
+<main id="workspace">
+  <aside id="leftPanel">
+    <nav class="tabs" role="tablist">
+      <button id="tabLib" class="tab on" role="tab">Kütüphane</button>
+      <button id="tabObjs" class="tab" role="tab">Proje <span id="objCount" class="badge">0</span></button>
+    </nav>
+    <div id="libPanel" class="tabpane"></div>
+    <div id="objPanel" class="tabpane" hidden></div>
+  </aside>
+
+  <section id="viewport">
+    <div id="view3d"></div>
+    <div id="viewTools"></div>
+    <div id="viewInfo"></div>
+    <div id="legend" hidden></div>
+    <div id="dropHint" hidden>Kütüphaneden sürükleyip 3D alana bırakın</div>
+  </section>
+
+  <aside id="rightPanel">
+    <div id="props"></div>
+    <div id="effects"></div>
+  </aside>
+</main>
+
+<section id="tlWrap">
+  <canvas id="timeline"></canvas>
+</section>
+
+<dialog id="dlgArea" class="wide"></dialog>
+<dialog id="dlgModel" class="wide"></dialog>
+<dialog id="dlgBom" class="wide"></dialog>
+<dialog id="dlgHelp" class="wide"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>/*__JS__*/</script>
+</body>
+</html>
