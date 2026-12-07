@@ -1,0 +1,15 @@
+/* Efekt Sihirbazı (#effects, sağ panel ~290 px) */
+#effects{margin-top:2px}
+#effects .fx-box{padding:8px 9px}
+#effects .fx-box .row{margin:4px 0;gap:5px}
+#effects .fx-box .row>label:first-child{min-width:70px}
+#effects .fx-box select{flex:1;min-width:0;padding:3px 6px}
+#effects .fx-box input[type=number]{width:78px}
+#effects .fx-box button.icon{min-width:28px;padding:3px 5px}
+#effects .fx-unit{color:var(--muted);font-size:11px;white-space:nowrap}
+#effects .fx-desc{margin:0 0 6px;line-height:1.35;min-height:2.7em}
+#effects .fx-colb{display:inline-flex;align-items:center;gap:5px}
+#effects .fx-check{display:flex;align-items:center;gap:5px;color:var(--text);cursor:pointer;font-size:12px}
+#effects .fx-go{width:100%;margin-top:8px;font-weight:600}
+#effects .fx-hint{margin-top:6px;line-height:1.35}
+#effects [hidden]{display:none!important}
