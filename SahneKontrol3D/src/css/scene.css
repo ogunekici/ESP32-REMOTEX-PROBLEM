@@ -1,0 +1,19 @@
+/* scene.css — 3D görünüm: etiketler, hedefleme imleci, SPL lejantı */
+#view3d .sk-canvas{display:block;width:100%!important;height:100%!important;outline:none;touch-action:none}
+#view3d.sk-aiming .sk-canvas{cursor:crosshair}
+#view3d .sk-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sk-label{font:500 10.5px/1.2 var(--font);color:#dfe3ea;background:#0b0d12b8;border:1px solid #ffffff1c;border-radius:4px;
+  padding:1px 5px;white-space:nowrap;pointer-events:none;text-shadow:0 1px 1px #000;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.sk-label.sk-light{border-left:2px solid #ffd36b}
+.sk-label.sk-speaker{border-left:2px solid #4da3ff}
+.sk-label.sk-prop{color:#aab1be;background:#0b0d1288}
+.sk-label.sk-sel{background:#1d4f87e6;border-color:#4da3ff;color:#fff}
+.sk-label.sk-locked::before{content:"";display:inline-block;width:6px;height:5px;margin-right:4px;border:1px solid currentColor;border-radius:1px;vertical-align:1px}
+#legend .sk-lg-title{font-weight:600;color:var(--text);margin-bottom:4px}
+#legend .sk-lg-h{color:var(--muted);font-weight:400}
+#legend .sk-lg-bar{width:200px;height:10px;border-radius:3px;border:1px solid #ffffff30}
+#legend .sk-lg-labels{display:flex;justify-content:space-between;width:200px;color:var(--muted);font:10px var(--mono);margin-top:2px}
+#legend .sk-lg-unit{color:var(--dim);font-size:10px;margin-top:2px}
+#dropHint[hidden]{display:none}
+#viewInfo{max-width:calc(100% - 240px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-nogl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);padding:30px;font-size:14px}
