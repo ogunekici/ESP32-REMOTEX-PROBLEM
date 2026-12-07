@@ -47,6 +47,13 @@ another module's API during its own init — only later, in event handlers / fra
 - **Speaker** local acoustic axis = **+Z** (rot `[0,0,0]` = horizontal, firing toward +z). Down‑tilt = positive rx.
 - **Prop** `pos` is the bottom-centre; `size = [w(x), h(y), d(z)]` for scalable props.
 - **Light/speaker** `pos` is the mounting point (centre of body).
+- **Line array**: `pos` = centre of the top cabinet (rigging point); cabinets stack downward along local −Y, each tilted a
+  further `splay` degrees; the sound centre is the middle cabinet.
+- **Prop** front faces **+z** at rot `[0,0,0]` (chair, sofa, podium, screen; the DJ stands on the −z side of the booth).
+- `computeSPL` returns `x0, z0` = min corner of the grid; cell centre = `x0 + (ix + 0.5)·cell`; `data[iz*nx + ix]`.
+- Optional model fields: `battery` (no mains load), `line100v` (100 V tap W), `module:[mx,my,mz]` (BOM counts modules),
+  `capacityA`/`capacityKVA`/`ampPower`, `bom:false`, `seats`, `defaultBoxes`/`defaultSplay`, `defaults`.
+- Extra scene API: `cancelAim() → bool`, `isAiming()`, `getCameraView()`.
 
 ## Project data (see `emptyProject()` in state.js)
 

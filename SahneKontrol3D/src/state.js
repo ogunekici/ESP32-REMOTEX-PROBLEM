@@ -84,7 +84,7 @@ export const DEFAULT_VIEW = {
   coverage: false,   // hoparlör kapsama konileri
   spl: false,        // zemin SPL (dB) ısı haritası
   splHeight: 1.2,    // dinleyici kulak yüksekliği (m)
-  labels: true,      // nesne etiketleri
+  labels: false,     // nesne etiketleri (kalabalık olmasın diye varsayılan kapalı)
   grid: true,        // zemin ızgarası
   ambient: 0.25,     // ortam ışığı 0..1 (salon ışıkları)
   quality: 'normal', // 'dusuk' | 'normal' | 'yuksek'
@@ -246,7 +246,7 @@ function makeObject(modelId, props = {}) {
   }
   if (model.kind === 'speaker') {
     o.level = 0;
-    if (model.lineArray) { o.boxes = model.boxes ?? 4; o.splay = model.splay ?? 2; }
+    if (model.lineArray) { o.boxes = model.defaultBoxes ?? model.boxes ?? 4; o.splay = model.defaultSplay ?? model.splay ?? 2; }
   }
   if (model.kind === 'prop') {
     if (model.scalable) o.size = (model.body?.size || [1, 1, 1]).slice();
@@ -488,7 +488,7 @@ export function applyTemplate(templateId, { replace = true } = {}) {
   if (!tpl) return false;
   const p = store.project;
   p.area = { ...emptyProject().area, ...JSON.parse(JSON.stringify(tpl.area || {})), template: tpl.id };
-  if (replace) { p.objects = []; p.nextId = 1; }
+  if (replace) { p.objects = []; p.nextId = 1; p.name = tpl.name || p.name; }
   for (const spec of tpl.objects || []) {
     const { model, keys, ...rest } = spec;
     const o = makeObject(model, rest);

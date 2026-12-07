@@ -42,6 +42,7 @@ export function initUI(ctx) {
   iName.addEventListener('input', () => { store.project.name = iName.value.slice(0, 80); emit('project-meta'); });
   iName.addEventListener('change', () => { if (!iName.value.trim()) { store.project.name = 'Yeni Proje'; iName.value = store.project.name; emit('project-meta'); } });
   iName.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'Escape') iName.blur(); });
+  on('project-meta', syncName);
 
   const bUndo = $('bUndo'), bRedo = $('bRedo');
   const syncHistory = () => { bUndo.disabled = !canUndo(); bRedo.disabled = !canRedo(); };

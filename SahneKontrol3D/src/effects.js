@@ -678,6 +678,8 @@ function buildDemoShow() {
     return { count: 0 };
   }
   const p = store.project;
+  p.name = DEMO_NAME; // applyTemplate şablon adını yazar; örnek show adını geri koy
+  emit('project-meta');
   p.show.duration = 60;
   p.show.bpm = 120;
 

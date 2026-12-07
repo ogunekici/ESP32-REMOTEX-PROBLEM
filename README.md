@@ -1,4 +1,30 @@
-# SahneKontrol — ESP32 ile Işık Show Programlayıcı
+# SahneKontrol 3D — Işık ve Ses Sistemi Tasarım Programı
+
+**Kullanım:** `SahneKontrol3D/SahneKontrol3D.html` dosyasını bilgisayarınıza indirip **çift tıklayın** (Chrome / Edge).
+Kurulum ve internet gerekmez; her şey tek dosyanın içindedir. Hiçbir cihaza (ESP32 vb.) bağlanmaz.
+
+Ne yapar?
+- **Alan:** düğün salonu, restoran, kulüp, konferans, açık alan / bahçe, konser sahnesi veya boş oda — ölçü, zemin, duvar, tavan ayarlı.
+- **Model kütüphanesi (91 model):** LED par, hareketli kafa (beam / spot / wash), LED bar ve şerit, akülü uplight, blinder,
+  strobe, lazer, hazer, mimari aydınlatma; line array, top, subwoofer, monitör, tavan / duvar / kolon hoparlörleri;
+  truss, sahne, masa, sandalye, LED ekran, DJ kabini, mikser, amfi, dağıtım panosu… Kendi modellerinizi de ekleyebilirsiniz.
+- **3D izleme:** ışınlar ve sis, zemindeki ışık havuzları, hareketli kafa hareketleri; hoparlör **kapsama alanları** ve
+  zeminde **dB (SPL) ısı haritası**; perspektif / üst / ön / yan / **yürüyerek gezme** görünümleri; görüntü kaydetme.
+- **Show programlama:** zaman çizelgesi, anahtar (keyframe) düzenleme, 10 efektli sihirbaz, **müzik senkronu**.
+- **Malzeme & Güç:** malzeme listesi, toplam kW, 230 V tek faz / 400 V üç faz akım, önerilen sigorta, ağırlık,
+  DMX adres tablosu, uyarılar; CSV (Excel) ve yazdırma.
+
+Kısayollar ve ayrıntılı kılavuz programın içinde: **?** düğmesi veya `F1`.
+
+Geliştiriciler için: kaynak kod `SahneKontrol3D/src/`, mimari `SahneKontrol3D/ARCHITECTURE.md`.
+Derleme: `cd SahneKontrol3D && npm install && npm run build`.
+
+---
+
+## (Eski) SahneKontrol 2D + ESP32 sürümü
+
+Aşağıdaki bölüm ilk 2D sürüm (`kontrol-paneli/`) ve ESP32 alıcı yazılımı (`esp32-firmware/`) içindir.
+
 
 Elektrik/elektronik sektörü için hazırlanmış, zaman çizelgeli bir ışık ve röle show programı.
 Bilgisayarda show'u programlarsınız, ESP32 bunu gerçek çıkışlara (LED, röle, DMX) uygular.
